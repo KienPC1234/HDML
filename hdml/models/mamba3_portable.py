@@ -97,18 +97,21 @@ class PortableMamba3(nn.Module):
 
         x: (..., D); angles: (..., n_angle_dims) broadcastable to (..., n_angle_dims).
         """
-        xr = x.clone()
         half = n_angle_dims  # number of pairs
         if half == 0:
-            return xr
-        a = xr[..., : 2 * half].reshape(*xr.shape[:-1], half, 2)
+            return x
+        a = x[..., : 2 * half].reshape(*x.shape[:-1], half, 2)
         x0, x1 = a[..., 0], a[..., 1]
         cos = torch.cos(angles)
         sin = torch.sin(angles)
-        y0 = x0 * cos - x1 * sin
-        y1 = x0 * sin + x1 * cos
-        xr[..., : 2 * half] = torch.stack([y0, y1], dim=-1).reshape(*xr.shape[:-1], 2 * half)
-        return xr
+        y = torch.stack([x0 * cos - x1 * sin, x0 * sin + x1 * cos], dim=-1)
+        y = y.reshape(*x.shape[:-1], 2 * half)
+        # Concatenate instead of writing into ``x[..., :2*half]`` in place. The in-place
+        # write bumped the version counter of the x0/x1 views after autograd had saved
+        # them for backward, so any backward pass through the portable block failed with
+        # "one of the variables needed for gradient computation has been modified by an
+        # inplace operation". The values are identical either way.
+        return torch.cat([y, x[..., 2 * half:]], dim=-1)
 
     def forward(self, u: torch.Tensor) -> torch.Tensor:
         b, l, _ = u.shape
