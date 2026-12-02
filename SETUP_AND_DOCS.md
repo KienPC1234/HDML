@@ -76,3 +76,4 @@ python scripts/measure_closed_loop.py \
 - [docs/REBUILD_2026-10-09.md](docs/REBUILD_2026-10-09.md): Detailed rebuild log, architectural audit, and run artifacts.
 - [docs/OPERATIONAL_FIXES_2026-10-20.md](docs/OPERATIONAL_FIXES_2026-10-20.md): PACE prediction timing, stateful CfC rollout, CUDA-graph timesteps/short windows, and the re-run evidence.
 - [docs/AI_ASSISTANCE.md](docs/AI_ASSISTANCE.md): Disclosure of AI-assisted engineering and administrative tasks.
+
