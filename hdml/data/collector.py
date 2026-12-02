@@ -73,7 +73,7 @@ class MediumExpertLocomotionPolicy:
         # Dynamic state feedback stabilization
         feedback = np.zeros(self.action_dim, dtype=np.float32)
         if "halfcheetah" in self.env_name.lower() and len(obs) >= 14:
-            feedback = -0.05 * obs[8:14]
+            feedback = (-0.05 * obs[8:14]).astype(np.float32)
         elif "hopper" in self.env_name.lower() and len(obs) >= 6:
             # Torso pitch balance: obs[1]=pitch angle, obs[5]=pitch velocity
             pitch_corr = -1.2 * obs[1] - 0.1 * obs[5]

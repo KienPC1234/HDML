@@ -82,16 +82,18 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         state_std: np.ndarray | None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Use supplied normalization statistics or compute them from the data."""
-        mean = (
+        mean = np.asarray(
             np.mean(all_states, axis=0, dtype=np.float32)
             if state_mean is None
-            else np.asarray(state_mean, dtype=np.float32)
+            else state_mean,
+            dtype=np.float32,
         )
-        std = (
-            np.std(all_states, axis=0, dtype=np.float32) + 1e-6
+        std = np.asarray(
+            np.std(all_states, axis=0, dtype=np.float32)
             if state_std is None
-            else np.asarray(state_std, dtype=np.float32) + 1e-6
-        )
+            else state_std,
+            dtype=np.float32,
+        ) + np.float32(1e-6)
         return mean, std
 
     def _build_windows(self, traj: dict[str, np.ndarray]) -> dict[str, np.ndarray]:

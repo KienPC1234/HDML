@@ -230,7 +230,8 @@ class PACEController:
         )
         if needs_replanning:
             return None, True
-        assert self.active_chunk is not None
+        if self.active_chunk is None:
+            raise RuntimeError("active_chunk is None after should_replan returned False")
         action = self.active_chunk[self.step_idx]
         self.step_idx += 1
         return action, self.step_idx >= self.horizon

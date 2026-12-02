@@ -291,7 +291,8 @@ class HDMLModel(nn.Module):
         evaluation generator makes closed-loop rollouts reproducible.
         Micro-batches over B*T so large batches do not OOM; math is identical.
         """
-        assert self.flow_policy is not None, "flow_policy is not initialised"
+        if self.flow_policy is None:
+            raise RuntimeError("flow_policy is not initialised")
         B, T, _ = flow_context.shape
         flat = flow_context.reshape(B * T, -1)
         # Cap micro-batch to bound peak memory of the Euler loop.
@@ -340,7 +341,8 @@ class HDMLModel(nn.Module):
             states=states, rtgs=rtgs, actions=actions, timesteps=timesteps,
             visual_frames=visual_frames, hx=hx,
         )
-        assert actions_pred is not None, "encode(with_action=True) must return actions"
+        if actions_pred is None:
+            raise RuntimeError("encode(with_action=True) must return actions")
         return actions_pred, subgoals_pred, values_pred, next_states_pred, next_hx
 
     @torch.inference_mode()
@@ -384,7 +386,8 @@ class HDMLModel(nn.Module):
             states=states, rtgs=rtgs, actions=actions, timesteps=timesteps,
             visual_frames=visual_frames, hx=hx, action_last_only=True,
         )
-        assert actions_pred is not None, "encode(with_action=True) must return actions"
+        if actions_pred is None:
+            raise RuntimeError("encode(with_action=True) must return actions")
         last_action = actions_pred[:, -1, :]
         last_subgoal = subgoals_pred[:, -1, :]
         info: dict[str, torch.Tensor] = {

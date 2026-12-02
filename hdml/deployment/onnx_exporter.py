@@ -106,7 +106,8 @@ class HDMLDeploymentWrapper(nn.Module):
             states=states, rtgs=rtgs, actions=actions, timesteps=timesteps,
             action_last_only=True,
         )
-        assert executed is not None, "executed action is None"
+        if executed is None:
+            raise RuntimeError("executed action is None")
         curr_action = executed[:, -1, :]
         if self.action_only:
             return curr_action
@@ -155,20 +156,22 @@ def export_hdml_to_onnx(
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
-    if hasattr(model, "prop_dim") and model.prop_dim != prop_dim:
+    model_prop_dim = getattr(model, "prop_dim", None)
+    if isinstance(model_prop_dim, int) and model_prop_dim != prop_dim:
         logger.warning(
             "export_hdml_to_onnx: argument prop_dim=%d != model.prop_dim=%d; using model.prop_dim",
             prop_dim,
-            model.prop_dim,
+            model_prop_dim,
         )
-        prop_dim = model.prop_dim
-    if hasattr(model, "action_dim") and model.action_dim != action_dim:
+        prop_dim = model_prop_dim
+    model_action_dim = getattr(model, "action_dim", None)
+    if isinstance(model_action_dim, int) and model_action_dim != action_dim:
         logger.warning(
             "export_hdml_to_onnx: argument action_dim=%d != model.action_dim=%d; using model.action_dim",
             action_dim,
-            model.action_dim,
+            model_action_dim,
         )
-        action_dim = model.action_dim
+        action_dim = model_action_dim
 
     wrapper = HDMLDeploymentWrapper(
         model, action_only=action_only, state_mean=state_mean, state_std=state_std
@@ -253,7 +256,8 @@ def export_hdml_to_onnx(
             max_diff = float(np.max(np.abs(torch_act - ort_act)))
 
             logger.info(f"ONNX numerical parity verified! Max absolute difference: {max_diff:.6e}")
-            assert max_diff < 1e-3, f"ONNX parity failed: max diff {max_diff:.6e} exceeds tolerance 1e-3"
+            if max_diff >= 1e-3:
+                raise RuntimeError(f"ONNX parity failed: max diff {max_diff:.6e} exceeds tolerance 1e-3")
         except Exception as e:
             logger.error(f"ONNX validation error: {e}")
             raise

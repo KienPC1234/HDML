@@ -153,7 +153,7 @@ def main() -> None:
     # 7. export-onnx
     p_eo = subparsers.add_parser("export-onnx", help="Export HDML model to ONNX format")
     p_eo.add_argument("--checkpoint", type=str, default="checkpoints/rebuild_long/halfcheetah_v5/best_model.pt")
-    p_eo.add_argument("--output", type=str, default="deployment/model.onnx")
+    p_eo.add_argument("--output", type=str, default="dist/deployment/model.onnx")
     p_eo.add_argument("--config", default="configs/halfcheetah_v5_default.yaml")
     p_eo.set_defaults(func=cmd_export_onnx)
 

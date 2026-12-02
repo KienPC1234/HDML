@@ -53,17 +53,25 @@ class HiQCCritic(nn.Module):
         # Flatten action chunk
         if action_chunk.ndim == 4:  # (B, T, chunk_size, action_dim)
             B, T, C, D = action_chunk.shape
-            assert C == self.chunk_size and D == self.action_dim
+            if C != self.chunk_size or D != self.action_dim:
+                raise ValueError(
+                    f"Expected chunk ({self.chunk_size}, {self.action_dim}), got ({C}, {D})"
+                )
             flat_actions = action_chunk.view(B, T, C * D)
         elif action_chunk.ndim == 3:  # (B, chunk_size, action_dim)
             B, C, D = action_chunk.shape
-            assert C == self.chunk_size and D == self.action_dim
+            if C != self.chunk_size or D != self.action_dim:
+                raise ValueError(
+                    f"Expected chunk ({self.chunk_size}, {self.action_dim}), got ({C}, {D})"
+                )
             flat_actions = action_chunk.view(B, C * D)
         else:
             raise ValueError(f"Unexpected action chunk shape: {action_chunk.shape}")
 
-        assert state_repr.shape[:-1] == flat_actions.shape[:-1], \
-            f"Batch/Time dimensions mismatch: {state_repr.shape} vs {flat_actions.shape}"
+        if state_repr.shape[:-1] != flat_actions.shape[:-1]:
+            raise ValueError(
+                f"Batch/Time dimensions mismatch: {state_repr.shape} vs {flat_actions.shape}"
+            )
 
         xu = torch.cat([state_repr, flat_actions], dim=-1)
 

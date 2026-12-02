@@ -318,8 +318,10 @@ class HDMLTrainer:
             subgoals_pred, _latent, values_pred, next_states_pred,
             flow_context, actions_pred, _hx, nominal_chunk,
         ) = self.model.encode_with_chunk(states=states, rtgs=rtgs, actions=actions, timesteps=timesteps)
-        assert actions_pred is not None, "encode_with_chunk(with_action=True) must return actions"
-        assert nominal_chunk is not None, "encode_with_chunk(with_action=True) must return a chunk"
+        if actions_pred is None:
+            raise RuntimeError("encode_with_chunk(with_action=True) must return actions")
+        if nominal_chunk is None:
+            raise RuntimeError("encode_with_chunk(with_action=True) must return a chunk")
 
         critic = self.model.hiqc_critic
         q_loss, value_loss, token_w, critic_context = self._critic_losses(
@@ -440,7 +442,8 @@ class HDMLTrainer:
         else:
             flow_policy = cast(Any, self.model.flow_policy)
             target_velocity, pred_velocity, noise = flow_policy.forward_train(target_chunks, flow_context)
-        assert pred_velocity is not None, "flow policy must return a predicted velocity"
+        if pred_velocity is None:
+            raise RuntimeError("flow policy must return a predicted velocity")
 
         flow_denom = valid_tokens * target_velocity.shape[-1] * target_velocity.shape[-2]
         raw_flow = F.mse_loss(pred_velocity, target_velocity, reduction="none")
@@ -473,8 +476,7 @@ class HDMLTrainer:
             and self.config.pave_interval > 0
             and (self.current_step % self.config.pave_interval == 0)
         )
-        if pave_active:
-            assert critic is not None and critic_context is not None
+        if pave_active and critic is not None and critic_context is not None:
             pave_loss = self._pave_loss(critic, critic_context, target_chunks, mask)
         else:
             pave_loss = states.new_zeros(())

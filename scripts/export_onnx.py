@@ -22,7 +22,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Export trained HDML model to optimized ONNX.")
     parser.add_argument("--config", type=str, default="configs/halfcheetah_v5_default.yaml", help="Path to config YAML")
     parser.add_argument("--checkpoint", type=str, default="checkpoints/rebuild_long/halfcheetah_v5/best_model.pt", help="Path to checkpoint .pt")
-    parser.add_argument("--output", type=str, default="deployment/hdml_halfcheetah.onnx", help="Output .onnx file path")
+    parser.add_argument("--output", type=str, default="dist/deployment/hdml_halfcheetah.onnx", help="Output .onnx file path")
     parser.add_argument("--opset", type=int, default=17, help="ONNX opset version")
     parser.add_argument("--action-only", action="store_true", help="Export lean ONNX graph with single 'action' output")
     parser.add_argument("--context-length", type=int, default=0, help="Override sequence context length")

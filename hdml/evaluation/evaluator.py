@@ -269,7 +269,8 @@ class HDMLEvaluator:
         # Fast Micro-Actuation: flow sampling + CfC filter using the last subgoal and latent.
         # The CfC hidden state is carried so the filter advances exactly one
         # token per control step instead of restarting from zero.
-        assert current_subgoal is not None
+        if current_subgoal is None:
+            raise RuntimeError("current_subgoal is None during micro-actuation")
         t_rtg_current = torch.tensor([[scaled_rtg]], dtype=torch.float32, device=self.device)
         with torch.inference_mode():
             action_tensor, cfc_hx = self.model.act_from_subgoal(

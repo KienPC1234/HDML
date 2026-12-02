@@ -69,23 +69,28 @@ class _CfCLiquidHead(nn.Module):
         is_2d = subgoals.ndim == 2
 
         if is_2d:
-            assert current_prop.ndim == 2, (
-                f"Expected current_prop to be 2D when subgoals is 2D, got {current_prop.shape}"
-            )
+            if current_prop.ndim != 2:
+                raise ValueError(
+                    f"Expected current_prop to be 2D when subgoals is 2D, got {current_prop.shape}"
+                )
             subgoals_seq = subgoals.unsqueeze(1)
             prop_seq = current_prop.unsqueeze(1)
         else:
-            assert subgoals.ndim == 3, f"Expected subgoals 3D, got {subgoals.shape}"
-            assert current_prop.ndim == 3, f"Expected current_prop 3D, got {current_prop.shape}"
+            if subgoals.ndim != 3:
+                raise ValueError(f"Expected subgoals 3D, got {subgoals.shape}")
+            if current_prop.ndim != 3:
+                raise ValueError(f"Expected current_prop 3D, got {current_prop.shape}")
             subgoals_seq = subgoals
             prop_seq = current_prop
 
-        assert subgoals_seq.shape[-1] == self.d_subgoal, (
-            f"Expected subgoal dim {self.d_subgoal}, got {subgoals_seq.shape[-1]}"
-        )
-        assert prop_seq.shape[-1] == self.prop_dim, (
-            f"Expected prop dim {self.prop_dim}, got {prop_seq.shape[-1]}"
-        )
+        if subgoals_seq.shape[-1] != self.d_subgoal:
+            raise ValueError(
+                f"Expected subgoal dim {self.d_subgoal}, got {subgoals_seq.shape[-1]}"
+            )
+        if prop_seq.shape[-1] != self.prop_dim:
+            raise ValueError(
+                f"Expected prop dim {self.prop_dim}, got {prop_seq.shape[-1]}"
+            )
 
         cfc_input = torch.cat([subgoals_seq, prop_seq], dim=-1)
         cfc_out, next_hx = self.cfc(cfc_input, hx)

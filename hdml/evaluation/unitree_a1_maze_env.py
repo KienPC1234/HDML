@@ -219,7 +219,8 @@ class UnitreeA1MazeEnv(gym.Env):
         rel_goal = np.array([dx_rel, dy_rel], dtype=np.float32)
 
         obs = np.concatenate([proprio, lidar_ranges, rel_goal], dtype=np.float32)
-        assert obs.shape == (53,), f"Expected 53D observation, got {obs.shape}"
+        if obs.shape != (53,):
+            raise ValueError(f"Expected 53D observation, got {obs.shape}")
         return obs
 
     def set_goal(self, new_goal: tuple[float, float] | np.ndarray) -> None:

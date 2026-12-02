@@ -24,9 +24,9 @@ REQUIRE_DEPLOYMENT_MODELS = os.environ.get("HDML_REQUIRE_DEPLOYMENT_MODELS") == 
 # is baked into the graph (only batch is dynamic), so feeding any other
 # length fails with an ORT Gather out-of-bounds error.
 DEPLOYMENT_MODELS: list[tuple[str, int, int, int]] = [
-    ("deployment/unitree_a1_action_only.onnx", 35, 12, 20),
-    ("deployment/unitree_a1_full.onnx", 35, 12, 20),
-    ("deployment/hdml_halfcheetah.onnx", 17, 6, 20),
+    ("dist/deployment/hdml_unitree_a1_action_only.onnx", 35, 12, 20),
+    ("dist/deployment/hdml_unitree_a1.onnx", 35, 12, 20),
+    ("dist/deployment/hdml_halfcheetah.onnx", 17, 6, 20),
 ]
 
 

@@ -44,9 +44,10 @@ class VisualPatchEncoder(nn.Module):
         Returns:
             Encoded visual tokens of shape (B, d_model) or (B, T, d_model)
         """
-        assert visual_frames.ndim in (4, 5), (
-            f"Expected visual_frames to have 4 or 5 dims, got shape {visual_frames.shape}"
-        )
+        if visual_frames.ndim not in (4, 5):
+            raise ValueError(
+                f"Expected visual_frames to have 4 or 5 dims, got shape {visual_frames.shape}"
+            )
 
         if visual_frames.ndim == 5:
             b, t, c, h, w = visual_frames.shape
@@ -165,10 +166,10 @@ class CrossModalFusion(nn.Module):
         # Shape assertions are skipped while tracing: torch.onnx turns shape
         # comparisons into tensor ops, which only produce spurious TracerWarnings.
         if not torch.onnx.is_in_onnx_export():
-            assert states.ndim == 3, f"Expected states (B, T, prop_dim), got {states.shape}"
-            assert states.shape[-1] == self.prop_dim, (
-                f"Expected state dim {self.prop_dim}, got {states.shape[-1]}"
-            )
+            if states.ndim != 3:
+                raise ValueError(f"Expected states (B, T, prop_dim), got {states.shape}")
+            if states.shape[-1] != self.prop_dim:
+                raise ValueError(f"Expected state dim {self.prop_dim}, got {states.shape[-1]}")
 
         batch_size, seq_len, _ = states.shape
         device = states.device
@@ -176,26 +177,22 @@ class CrossModalFusion(nn.Module):
         # Reshape RTG if needed
         if rtgs.ndim == 2:
             rtgs = rtgs.unsqueeze(-1)
-        if not torch.onnx.is_in_onnx_export():
-            assert rtgs.shape == (batch_size, seq_len, 1), (
-                f"Expected rtgs shape {(batch_size, seq_len, 1)}, got {rtgs.shape}"
-            )
+        if not torch.onnx.is_in_onnx_export() and rtgs.shape != (batch_size, seq_len, 1):
+            raise ValueError(f"Expected rtgs shape {(batch_size, seq_len, 1)}, got {rtgs.shape}")
 
         # Handle actions
         if actions is None:
             actions = torch.zeros(batch_size, seq_len, self.action_dim, device=device, dtype=states.dtype)
-        if not torch.onnx.is_in_onnx_export():
-            assert actions.shape == (batch_size, seq_len, self.action_dim), (
+        if not torch.onnx.is_in_onnx_export() and actions.shape != (batch_size, seq_len, self.action_dim):
+            raise ValueError(
                 f"Expected actions shape {(batch_size, seq_len, self.action_dim)}, got {actions.shape}"
             )
 
         # Handle timesteps
         if timesteps is None:
             timesteps = torch.arange(seq_len, device=device).unsqueeze(0).expand(batch_size, seq_len)
-        if not torch.onnx.is_in_onnx_export():
-            assert timesteps.shape == (batch_size, seq_len), (
-                f"Expected timesteps shape {(batch_size, seq_len)}, got {timesteps.shape}"
-            )
+        if not torch.onnx.is_in_onnx_export() and timesteps.shape != (batch_size, seq_len):
+            raise ValueError(f"Expected timesteps shape {(batch_size, seq_len)}, got {timesteps.shape}")
 
         # Encode individual modalities
         z_prop = self.prop_encoder(states)                 # (B, T, d_model)
@@ -211,7 +208,8 @@ class CrossModalFusion(nn.Module):
         modalities = [z_prop, z_rtg, z_act]
 
         if self.use_visual:
-            assert self.visual_encoder is not None, "Visual encoder not initialized."
+            if self.visual_encoder is None:
+                raise RuntimeError("Visual encoder not initialized.")
             if visual_frames is None:
                 z_vis = torch.zeros(batch_size, seq_len, self.d_model, device=device, dtype=states.dtype)
             else:
@@ -223,8 +221,8 @@ class CrossModalFusion(nn.Module):
         fused_raw = torch.cat(modalities, dim=-1)           # (B, T, fusion_in_dim)
         u_t = self.fusion_proj(fused_raw)                   # (B, T, d_model)
 
-        if not torch.onnx.is_in_onnx_export():
-            assert u_t.shape == (batch_size, seq_len, self.d_model), (
+        if not torch.onnx.is_in_onnx_export() and u_t.shape != (batch_size, seq_len, self.d_model):
+            raise ValueError(
                 f"Expected fused output shape {(batch_size, seq_len, self.d_model)}, got {u_t.shape}"
             )
         return u_t
