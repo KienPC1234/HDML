@@ -45,10 +45,12 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         self.action_dim = self.trajectories[0]["actions"].shape[-1]
         self.state_mean, self.state_std = self._resolve_stats(all_states, state_mean, state_std)
 
-        buffers: dict[str, list[np.ndarray]] = {key: [] for key in self._WINDOW_KEYS}
+        self.has_vision_features = "vision_features" in self.trajectories[0]
+        window_keys = list(self._WINDOW_KEYS) + (["vision_features"] if self.has_vision_features else [])
+        buffers: dict[str, list[np.ndarray]] = {key: [] for key in window_keys}
         for traj in self.trajectories:
             windows = self._build_windows(traj)
-            for key in self._WINDOW_KEYS:
+            for key in window_keys:
                 buffers[key].append(windows[key])
         self._register_buffers(buffers)
 
@@ -167,7 +169,7 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         masks = (col_indices < steps_remaining[:, None]).astype(np.float32)
 
         st = self.stride
-        return {
+        out: dict[str, np.ndarray] = {
             "states": s_windows[::st],
             "actions": a_windows[::st],
             "target_actions": tgt_a_windows[::st],
@@ -179,6 +181,13 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
             "next_states": next_states[::st],
             "next_rtgs": next_rtgs[::st],
         }
+        if self.has_vision_features:
+            raw_vis = traj["vision_features"].astype(np.float32)
+            vis_dim = raw_vis.shape[-1]
+            pad_vis = np.pad(raw_vis, ((0, k), (0, 0)), mode="constant")
+            vis_windows = np.lib.stride_tricks.sliding_window_view(pad_vis, (k, vis_dim))[:traj_len, 0, :, :]
+            out["vision_features"] = vis_windows[::st]
+        return out
 
     def _register_buffers(self, buffers: dict[str, list[np.ndarray]]) -> None:
         """Concatenate per-trajectory windows into contiguous tensor buffers."""
@@ -199,6 +208,11 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         self.reward_chunks = torch.from_numpy(merged["reward_chunks"])
         self.next_states = torch.from_numpy(merged["next_states"])
         self.target_next_rtgs = torch.from_numpy(merged["next_rtgs"])
+        self.vision_features: torch.Tensor | None = (
+            torch.from_numpy(np.ascontiguousarray(np.concatenate(buffers["vision_features"], axis=0), dtype=np.float32))
+            if "vision_features" in buffers
+            else None
+        )
 
     def __len__(self) -> int:
         return self.states.shape[0]
@@ -209,7 +223,7 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         Every tensor has leading dimension ``len(self)``, so a whole batch can
         be gathered with a single ``index_select`` per field.
         """
-        return {
+        out = {
             "states": self.states,
             "actions": self.actions,
             "rtgs": self.rtgs,
@@ -222,6 +236,9 @@ class FastTensorTrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
             "reward_chunks": self.reward_chunks,
             "next_states": self.next_states,
         }
+        if self.vision_features is not None:
+            out["vision_features"] = self.vision_features
+        return out
 
     def __getitem__(self, index: int) -> dict[str, torch.Tensor]:
         return {key: tensor[index] for key, tensor in self.as_tensor_dict().items()}

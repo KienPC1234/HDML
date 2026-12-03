@@ -25,6 +25,9 @@ class ModelConfig:
     use_visual: bool = False
     visual_channels: int = 1
     visual_image_size: int = 64
+    visual_encoder_type: str = "patch"  # "patch", "features", or "dinov2"
+    vision_feat_dim: int = 1920
+    dinov2_model_name: str = "facebook/dinov2-small"
     dropout: float = 0.1
     action_policy: str = "gaussian"  # "gaussian" (BC regressor) or "flow" (flow matching)
     use_native_mamba3: bool = True  # use native mamba_ssm Mamba3 on CUDA (else Portable Mamba-3 CPU fallback)

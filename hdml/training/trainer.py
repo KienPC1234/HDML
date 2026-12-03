@@ -294,6 +294,11 @@ class HDMLTrainer:
         rtgs = batch["rtgs"].to(self.device, non_blocking=True)
         timesteps = batch["timesteps"].to(self.device, non_blocking=True)
         mask = batch["mask"].to(self.device, non_blocking=True)
+        visual_frames = (
+            batch["vision_features"].to(self.device, non_blocking=True)
+            if "vision_features" in batch
+            else None
+        )
 
         target_actions = batch["target_actions"].to(self.device, non_blocking=True)
         target_rtgs = batch["target_rtgs"].to(self.device, non_blocking=True)
@@ -317,7 +322,13 @@ class HDMLTrainer:
         (
             subgoals_pred, _latent, values_pred, next_states_pred,
             flow_context, actions_pred, _hx, nominal_chunk,
-        ) = self.model.encode_with_chunk(states=states, rtgs=rtgs, actions=actions, timesteps=timesteps)
+        ) = self.model.encode_with_chunk(
+            states=states,
+            rtgs=rtgs,
+            actions=actions,
+            timesteps=timesteps,
+            visual_frames=visual_frames,
+        )
         if actions_pred is None:
             raise RuntimeError("encode_with_chunk(with_action=True) must return actions")
         if nominal_chunk is None:

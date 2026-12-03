@@ -278,6 +278,8 @@ class TrajectoryCollector:
                 "timesteps": timesteps,
                 "total_return": total_ret,
             }
+            if f"traj_{i}_vision_features" in loaded:
+                traj["vision_features"] = loaded[f"traj_{i}_vision_features"]
             trajectories.append(traj)
 
         return trajectories
